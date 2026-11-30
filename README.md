@@ -63,3 +63,7 @@ just       # Format, lint, and sort imports
 just check # Type, format, and lint checks
 just test  # Test suite
 ```
+
+## 📄 License
+
+Licensed under the GNU Affero General Public License v3.0 — see [LICENSE](LICENSE).

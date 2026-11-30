@@ -23,3 +23,7 @@ check:
 # Run tests
 test:
     uv run pytest tests -q
+
+# Run the intake receiver locally in developer mode.
+run:
+    uv run uvicorn koemichi.services.intake.main:app --reload --port 8071

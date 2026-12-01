@@ -1,0 +1,31 @@
+# Prune old container images on GHCR.
+#
+# Weekly scheduled run: keeps the last 5 tagged versions and deletes
+# untagged (orphaned multi-arch) manifests.
+# Manual runs default to a dry run — uncheck "dry_run" to actually delete.
+name: Prune GHCR images
+
+on:
+  schedule:
+    - cron: "17 4 * * 1"
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: "Dry run (report what would be deleted, delete nothing)"
+        type: boolean
+        default: true
+
+permissions:
+  packages: write
+
+jobs:
+  cleanup:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Prune GHCR images
+        uses: dataaxiom/ghcr-cleanup-action@v1
+        with:
+          token: ${{ secrets.GITHUB_TOKEN }}
+          dry-run: ${{ inputs.dry_run == true }}
+          delete-untagged: true
+          keep-n-tagged: 5

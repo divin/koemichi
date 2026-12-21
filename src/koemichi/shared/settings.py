@@ -24,16 +24,12 @@ NOTEDISCOVERY_RESEARCH_FOLDER: str = (
     os.getenv("NOTEDISCOVERY_RESEARCH_FOLDER") or "Research"
 )
 
-# Vikunja inbox used by the todo workflow and its MCP tools.
-VIKUNJA_API_URL: str | None = os.getenv("VIKUNJA_API_URL") or None
-VIKUNJA_API_TOKEN: str | None = os.getenv("VIKUNJA_API_TOKEN") or None
-_vikunja_project_id = os.getenv("VIKUNJA_PROJECT_ID")
-VIKUNJA_PROJECT_ID: int | None = (
-    int(_vikunja_project_id) if _vikunja_project_id else None
-)
-# Optional override for Vikunja's built-in MCP endpoint; defaults to
-# ``{VIKUNJA_API_URL}/api/v2/mcp``.
-VIKUNJA_MCP_URL: str | None = os.getenv("VIKUNJA_MCP_URL") or None
+# Generic todo app used by the todo workflow and its MCP tools. The MCP
+# endpoint is the only address: tasks are created without a project, so
+# they land in the todo app's inbox. The token is a Bearer API token
+# (``ot_...`` in OpenTodo).
+TODO_MCP_URL: str | None = os.getenv("TODO_MCP_URL") or None
+TODO_API_TOKEN: str | None = os.getenv("TODO_API_TOKEN") or None
 
 TIMEZONE = ZoneInfo(os.getenv("TZ") or "Europe/Berlin")
 

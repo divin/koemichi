@@ -178,7 +178,7 @@ def dispatched_notification(
     note_content : str or None, optional
         Exact Markdown content written to NoteDiscovery.
     todo_title : str or None, optional
-        Vikunja task title created by the todo workflow.
+        Todo task title created by the todo workflow.
 
     Returns
     -------
@@ -199,7 +199,7 @@ def dispatched_notification(
         else intent
     )
     if todo_title:
-        message = f"Todo added to Vikunja: {todo_title}"
+        message = f"Todo added: {todo_title}"
     elif note_path and note_content is not None:
         message = f"{label} saved to NoteDiscovery: {note_path}\n\n{note_content}"
     else:

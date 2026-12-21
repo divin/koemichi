@@ -1,4 +1,4 @@
-"""Tests for todo extraction and deterministic Vikunja inbox writes."""
+"""Tests for todo extraction and deterministic generic-todo inbox writes."""
 
 import os
 from collections.abc import Iterator
@@ -70,13 +70,21 @@ async def test_task_title_exists_paginates_until_match() -> None:
 
     class Inbox:
         def __init__(self) -> None:
-            self.pages: list[dict[str, object]] = [
-                {"items": [{"title": "Alpha"}], "page": 1, "total_pages": 2},
-                {"items": [{"title": "Buy Milk"}], "page": 2, "total_pages": 2},
-            ]
+            self.pages: dict[str | None, dict[str, object]] = {
+                None: {
+                    "tasks": [{"untrusted_text": {"title": "Alpha"}}],
+                    "next_cursor": "cursor-2",
+                },
+                "cursor-2": {
+                    "tasks": [{"untrusted_text": {"title": "Buy Milk"}}],
+                    "next_cursor": None,
+                },
+            }
 
-        async def list_tasks(self, *, page: int = 1, per_page: int | None = None):
-            return self.pages[page - 1]
+        async def list_tasks(
+            self, *, cursor: str | None = None, limit: int | None = None
+        ):
+            return self.pages[cursor]
 
     inbox = Inbox()
     assert await todo.task_title_exists(inbox, "  buy  milk ") is True
@@ -90,17 +98,25 @@ async def test_task_title_exists_full_walk_without_match() -> None:
 
     class Inbox:
         def __init__(self) -> None:
-            self.requests: list[int] = []
+            self.requests: list[str | None] = []
 
-        async def list_tasks(self, *, page: int = 1, per_page: int | None = None):
-            self.requests.append(page)
-            if page == 1:
-                return {"items": [{"title": "Alpha"}], "page": 1, "total_pages": 3}
-            return {"items": [], "page": page, "total_pages": 3}
+        async def list_tasks(
+            self, *, cursor: str | None = None, limit: int | None = None
+        ):
+            self.requests.append(cursor)
+            if cursor is None:
+                return {
+                    "tasks": [{"untrusted_text": {"title": "Alpha"}}],
+                    "next_cursor": "cursor-2",
+                }
+            return {
+                "tasks": [],
+                "next_cursor": "cursor-3" if cursor == "cursor-2" else None,
+            }
 
     inbox = Inbox()
     assert await todo.task_title_exists(inbox, "buy milk") is False
-    assert inbox.requests == [1, 2, 3]
+    assert inbox.requests == [None, "cursor-2", "cursor-3"]
 
 
 @pytest.mark.asyncio
@@ -124,10 +140,10 @@ async def test_handle_todo_persists_transcript_as_title_and_creates_task(
 
     class FakeClient:
         async def list_tasks(
-            self, *, page: int = 1, per_page: int | None = None
+            self, *, cursor: str | None = None, limit: int | None = None
         ) -> dict[str, object]:
-            calls.append(("list", page))
-            return {"items": [], "page": page, "total_pages": 1}
+            calls.append(("list", cursor))
+            return {"tasks": [], "next_cursor": None}
 
         async def add_task(
             self,
@@ -151,7 +167,7 @@ async def test_handle_todo_persists_transcript_as_title_and_creates_task(
     assert saved.todo_description is None
     assert saved.todo_due_date is None
     assert calls == [
-        ("list", 1),
+        ("list", None),
         ("add", title, None, None),
     ]
     assert raw_transcript not in caplog.text
@@ -173,12 +189,11 @@ async def test_retry_reuses_persisted_title_without_create(
 
     class FakeClient:
         async def list_tasks(
-            self, *, page: int = 1, per_page: int | None = None
+            self, *, cursor: str | None = None, limit: int | None = None
         ) -> dict[str, object]:
             return {
-                "items": [{"title": "Buy milk"}],
-                "page": 1,
-                "total_pages": 1,
+                "tasks": [{"untrusted_text": {"title": "Buy milk"}}],
+                "next_cursor": None,
             }
 
         async def add_task(
@@ -200,7 +215,7 @@ async def test_retry_reuses_persisted_title_without_create(
 async def test_handle_todo_creates_when_persisted_task_is_missing(
     database_engine: Engine, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """A persisted task title missing from Vikunja is created on retry."""
+    """A persisted task title missing from the inbox is created on retry."""
     note = _note()
     note.todo_title = "Pay rent"
     note.todo_description = "End of the month"
@@ -213,9 +228,9 @@ async def test_handle_todo_creates_when_persisted_task_is_missing(
 
     class FakeClient:
         async def list_tasks(
-            self, *, page: int = 1, per_page: int | None = None
+            self, *, cursor: str | None = None, limit: int | None = None
         ) -> dict[str, object]:
-            return {"items": [], "page": 1, "total_pages": 1}
+            return {"tasks": [], "next_cursor": None}
 
         async def add_task(
             self,

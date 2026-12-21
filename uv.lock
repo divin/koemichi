@@ -1234,7 +1234,7 @@ wheels = [
 
 [[package]]
 name = "koemichi"
-version = "3.4.5"
+version = "3.5.0"
 source = { editable = "." }
 dependencies = [
     { name = "fastapi", extra = ["standard"] },

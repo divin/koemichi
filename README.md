@@ -14,16 +14,16 @@ flowchart LR
     D --> E[Keyword match or LLM classification]
     E --> F[Python intent workflow]
     F[Python intent workflow]
-    F --> G[NoteDiscovery / Vikunja]
+    F --> G[NoteDiscovery / Todo]
     F -.->|research| S[Sagashi search]
     D --> H[Pushover outbox]
 ```
 
-The receiver stores transcripts; a separate worker classifies and processes them. Work and notifications are persisted in SQLite and retried as needed. I use NoteDiscovery for my notes. I added read-only search, list, and fetch capabilities so compatible language-model clients can consult the existing vault; deterministic Python workflows still choose paths and handle all writes. The memo specialist extracts only a title; memo bodies and journal entries preserve the raw transcript. Todo workflows send the raw transcript as the task title to my Vikunja inbox, without an LLM-based extraction step.
+The receiver stores transcripts; a separate worker classifies and processes them. Work and notifications are persisted in SQLite and retried as needed. I use NoteDiscovery for my notes. I added read-only search, list, and fetch capabilities so compatible language-model clients can consult the existing vault; deterministic Python workflows still choose paths and handle all writes. The memo specialist extracts only a title; memo bodies and journal entries preserve the raw transcript. Todo workflows send the raw transcript as the task title to my todo app's inbox, without an LLM-based extraction step.
 
 ## 🚀 Quick start
 
-1. Copy `example.env` to `.env`; set a reachable NoteDiscovery URL, Vikunja settings (API URL, a `tk_...` token with `mcp:access` scope, and the inbox project id), an OpenAI-compatible LLM URL/model, and Pushover credentials (or set notifications to `off`). See [deployment and configuration](docs/deployment.md).
+1. Copy `example.env` to `.env`; set a reachable NoteDiscovery URL, todo settings (an MCP URL and a Bearer `ot_...` token), an OpenAI-compatible LLM URL/model, and Pushover credentials (or set notifications to `off`). See [deployment and configuration](docs/deployment.md).
 2. Create a data directory writable by the container's UID/GID `1000:1000`:
 
    ```sh
@@ -47,11 +47,11 @@ The example Compose file maps host port `8001` to container port `8000` on all h
 
 ## 🧠 Intent workflows
 
-Koemichi first checks transcript-opening keywords, then uses an OpenAI-compatible LLM if no keyword matches. All four intents have Python workflows. Memo notes keep the raw transcript under a short descriptive title; Journal transcripts are appended to the file for their recording day; Todo tasks use the raw transcript as the title and are added to the configured Vikunja inbox without an LLM workflow call; Research runs a bounded local-LLM agent over the Sagashi search tools and saves a cited summary note. See [classification and workflows](docs/workflows.md).
+Koemichi first checks transcript-opening keywords, then uses an OpenAI-compatible LLM if no keyword matches. All four intents have Python workflows. Memo notes keep the raw transcript under a short descriptive title; Journal transcripts are appended to the file for their recording day; Todo tasks use the raw transcript as the title and are added to the configured todo inbox without an LLM workflow call; Research runs a bounded local-LLM agent over the Sagashi search tools and saves a cited summary note. See [classification and workflows](docs/workflows.md).
 
 ## 🔔 Notifications
 
-Pushover reports accepted transcripts, completed workflows, retries, and terminal failures. Memo and Journal completion notices include the NoteDiscovery path and saved note text; Todo notices include the created Vikunja task title. Messages longer than 1,024 characters are marked as truncated. Transcript and note text are personal data, so see [notifications and privacy](docs/notifications.md).
+Pushover reports accepted transcripts, completed workflows, retries, and terminal failures. Memo and Journal completion notices include the NoteDiscovery path and saved note text; Todo notices include the created todo task title. Messages longer than 1,024 characters are marked as truncated. Transcript and note text are personal data, so see [notifications and privacy](docs/notifications.md).
 
 ## 🧪 Development
 
